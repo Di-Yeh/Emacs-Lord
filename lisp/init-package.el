@@ -167,19 +167,20 @@
 (use-package dirvish
   :straight t
   :defer nil  ;; 启动时立即加载
+  :hook ((dired-mode dirvish-mode) . hl-line-mode)
   :config
   ;; 开启 Dirvish 模式
   (dirvish-override-dired-mode)
 
-  ;; ✅ 主题设为图标（你已安装 all-the-icons 和字体）
-  (setq dirvish-theme 'icons)
+  ;; ✅ 主题设为图标
+  (setq dirvish-theme 'nerd-icons)
 
   ;; ✅ 默认不显示隐藏文件（可透过 `h` 切换）
   (setq dirvish-show-hidden-files nil)
 
   ;; ✅ 避免访问系统文件造成的权限错误
   (setq dirvish-hide-details nil)  ;; 显示详细信息
-  (setq dirvish-attributes '(all-the-icons file-size subtree-state vc-state))  ;; 显示图标和其他属性
+  (setq dirvish-attributes '(nerd-icons file-size subtree-state vc-state))  ;; 显示图标和其他属性
 
   ;; ✅ 禁止尝试访问受限系统文件
   (setq dirvish-side-auto-refresh nil)  ;; 避免频繁触发文件扫描
