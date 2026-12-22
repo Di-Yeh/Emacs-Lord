@@ -1,15 +1,19 @@
 ;;; init.el --- main config
 
 (add-to-list 'load-path
-	     (expand-file-name (concat user-emacs-directory "lisp")))
+			 (expand-file-name (concat user-emacs-directory "lisp")))
 
 (setq custom-file (expand-file-name "custom.el" user-emacs-directory))
 
+;; 啟動期間暫時設為 256MB 加速開啟
+(setq gc-cons-threshold (* 256 1024 1024))
+
+;; 载入配置
 (require 'init-start)
 (require 'init-const)
 (require 'init-elpa)
 (require 'init-package)
-(require 'init-lsp)
+(require 'init-lisp)
 
 (require 'init-dashboard)
 (require 'init-ui)
@@ -19,51 +23,44 @@
 (require 'rainbow-identifiers)
 (add-hook 'prog-mode-hook 'rainbow-identifiers-mode)
 
+;; 字体设置
+(defun my/setup-fonts (&optional frame)
+  (with-selected-frame (or frame (selected-frame))
+    (when (display-graphic-p)
+      ;; 主要字体 Maple Mono NF CN
+      (when (find-font (font-spec :name "Maple Mono NF CN"))
+		(set-face-attribute 'default nil
+							:family "Maple Mono NF CN"
+							:weight 'bold
+							;; :slant 'italic
+							:height 120))
 
-(defun my/setup-emoji-font ()
-  "为 emoji 设置专用字体，仅补充显示，不影响主字体。"
-  (when (display-graphic-p)
-    (let ((emoji-font
-           (cond
-            ((eq system-type 'darwin) "Apple Color Emoji")      ; macOS 自带
-            ((eq system-type 'windows-nt) "Segoe UI Emoji")     ; Windows 自带
-            ((eq system-type 'gnu/linux) "Noto Color Emoji")))) ; Linux 常用
-      ;; 如果系统中存在 emoji 字体
-      (when (member emoji-font (font-family-list))
-        ;; 设置字体集：所有 emoji 字符使用此字体显示
-        (set-fontset-font t 'emoji emoji-font nil 'prepend)
-        ;; 额外处理常见范围：Unicode Emoji 补充区段（如 ✨ 等）
-        (dolist (range '((#x1f300 . #x1f6ff) ; Misc symbols and pictographs
-                         (#x1f900 . #x1f9ff) ; Supplemental Symbols and Pictographs
-                         (#x2600  . #x26FF)  ; Misc symbols
-                         (#x2700  . #x27BF)  ; Dingbats
-                         (#x1FA70 . #x1FAFF))) ; Extended emoji
-          (set-fontset-font t (cons (car range) (cdr range)) emoji-font nil 'prepend))))))
-  
-(add-hook 'after-init-hook #'my/setup-emoji-font)
+	  (let ((emoji-font (cond ((eq system-type 'windows-nt) "Segoe UI Emoji")
+                              ((eq system-type 'gnu/linux) "Noto Color Emoji")
+                              ((eq system-type 'darwin) "Apple Color Emoji"))))
+        (when (find-font (font-spec :name emoji-font))
+          (set-fontset-font t 'emoji emoji-font nil 'prepend)))
 
-(when (display-graphic-p)
-  ;; 设置 Emoji fallback 字体为 Windows 自带的 Segoe UI Emoji
-  (set-fontset-font t 'emoji "Segoe UI Emoji" nil 'prepend)
-  ;; 补充 Unicode 范围（有些 emoji 不属于 'emoji 类别）
-  (dolist (range '((#x1f300 . #x1f6ff)  ; pictographs
-                   (#x1f900 . #x1f9ff)  ; supplemental pictographs
-                   (#x2600  . #x26FF)   ; misc symbols
-                   (#x2700  . #x27BF)   ; dingbats
-                   (#x1FA70 . #x1FAFF))) ; extended symbols
-    (set-fontset-font t (cons (car range) (cdr range)) "Segoe UI Emoji" nil 'prepend)))
+      ;; 特殊符号字体 JuliaMono
+      (when (find-font (font-spec :name "JuliaMono"))
+		(set-fontset-font t 'unicode
+						  (font-spec :family "JuliaMono"
+									 :weight 'bold
+									 :height 120)
+						  nil 'append)))))
 
-;; --------------------------------
+(if (daemonp)
+    (add-hook 'after-make-frame-functions #'my/setup-fonts)
+  (add-hook 'after-init-hook #'my/setup-fonts))
+
 ;; 显示相对行号
-;; --------------------------------
 (use-package emacs
   :ensure t
-	:config 
-	(setq display-line-numbers-type 'relative) 
-	(global-display-line-numbers-mode t)
-)
+  :config 
+  (setq display-line-numbers-type 'relative) 
+  (global-display-line-numbers-mode t))
 
-;; 设置当前 Frame 透明度：90% 前景 / 70% 非激活时
+;; 设置当前 Frame 透明度
 (set-frame-parameter (selected-frame) 'alpha '(95 . 85))
 
 ;; 默认新建 Frame 也应用
@@ -71,3 +68,4 @@
 
 (when (file-exists-p custom-file)
   (load-file custom-file))
+
