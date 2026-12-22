@@ -3,23 +3,12 @@
 
 > ⚙️ 本配置适用于 Windows 和 Linux（Debian 系列），含语言支持、图形界面优化、开发工具链等完整说明。
 
----
-
-## 🎬 目录导航
-- [🌠 展示图](#展示图)
-- [🖋️ 字体配置](#字体配置)
-- [📦 安装说明](#安装说明)
-  - [🪟 Windows 环境](#windows环境)
-  - [🐧 Linux 环境](#linux环境)
-
----
-
 ## 🌠 展示图
 
-![img1](https://github.com/user-attachments/assets/10663792-8df5-402c-bcf8-eeda822d6694)  
-![img2](https://github.com/user-attachments/assets/3b064db0-5b01-40b3-bd6c-2731deb98d4c)  
-![img3](https://github.com/user-attachments/assets/481976a8-e57f-4d96-8da8-8e0252a40f04)  
-![img4](https://github.com/user-attachments/assets/784551fe-dd28-4874-9ff5-c6f1ff3968ab)
+![img1](https://github.com/user-attachments/assets/b86735d9-7eda-4489-8d14-7fb1f3534f25)  
+![img2](https://github.com/user-attachments/assets/d20c6cb2-0495-48e2-8dc8-0237d912b636)  
+![img3](https://github.com/user-attachments/assets/efb87464-e527-4903-98aa-2037b93b62ec)  
+![img4](https://github.com/user-attachments/assets/f49d7134-df40-4674-be20-41812b6677df)
 
 ---
 
@@ -39,6 +28,22 @@ cp *.ttf ~/.fonts/   # 或者拷贝单个字体
 fc-cache -fv
 ```
 
+### 🖼️ Emacs Application Framework（EAF） 配置
+```bash
+git clone --depth=1 -b master https://github.com/emacs-eaf/emacs-application-framework.git site-lisp/
+pip install PyQt6 pyqt6-webengine sexpdata epc fitz frontend
+cd site-lisp/
+chmod +x install-eaf.py
+python ./install-eaf.py
+```
+
+在 `init.el` 文件中加入以下配置内容
+
+```lisp
+(add-to-list 'load-path "~/.emacs.d/site-lisp/")
+(require 'eaf)
+```
+
 ---
 
 ## 📦 安装说明
@@ -52,40 +57,13 @@ fc-cache -fv
 | 工具名称 | 下载链接 |
 |---------|----------|
 | Git | [🔗](https://git-scm.com/downloads/win) |
-| Clang | [🔗](https://releases.llvm.org/download.html) |
 | SBCL | [🔗](https://www.sbcl.org/platform-table.html) |
-| Racket | [🔗](https://download.racket-lang.org/) |
-| CMake | [🔗](https://cmake.org/download/) |
+| Clojure 安装包 | [🔗](https://github.com/casselc/clj-msi) |
+| OpenJDK | [🔗](https://adoptium.net/zh-CN) |
+| clj-kondo | [🔗](https://github.com/clj-kondo/clj-kondo) |
 | Python | [🔗](https://www.python.org/downloads/) |
 | NodeJS | [🔗](https://nodejs.org/zh-cn/download) |
-| Lua | [🔗](https://luabinaries.sourceforge.net/download.html) |
-| MASM | [🔗](https://www.masm32.com/download.htm) |
 | MSYS2 | [🔗](https://www.msys2.org/) 或 [Mingw](https://sourceforge.net/projects/mingw/) |
-
----
-
-#### 🧬 Clojure 配置
-- [Clojure 安装包](https://github.com/casselc/clj-msi)  
-- [OpenJDK](https://adoptium.net/zh-CN)  
-- [clj-kondo](https://github.com/clj-kondo/clj-kondo)
-
----
-
-#### 🖼️ Emacs Application Framework（EAF）
-```bash
-git clone --depth=1 -b master https://github.com/emacs-eaf/emacs-application-framework.git site-lisp/
-pip install PyQt6 pyqt6-webengine sexpdata epc fitz frontend
-cd site-lisp/emacs-application-framework
-chmod +x install-eaf.py
-./install-eaf.py
-```
-
----
-
-#### 🌉 LSP-Bridge
-```bash
-pip install epc orjson sexpdata six paramiko watchdog pyright setuptools
-```
 
 ---
 
@@ -100,17 +78,23 @@ pacman -S mingw-w64-ucrt-x86_64-libvips  # 透过 MSYS2
 
 ---
 
-#### 📑 Pandoc
-[🔗 安装地址](https://github.com/jgm/pandoc/releases)
-
----
-
 ### 🐧 Linux 环境（适用：Debian、Mint、Ubuntu、Kali）
 
 #### ⚙️ 基础工具安装
 ```bash
-sudo apt install git clang clangd clang-format gcc g++ sbcl racket cmake
+sudo apt install git sbcl
 ```
+
+#### ☯️ Clojure 配置（Linux）
+```bash
+sudo apt install openjdk-17-jdk clojure leiningen
+
+curl -sLO https://raw.githubusercontent.com/clj-kondo/clj-kondo/master/script/install-clj-kondo
+chmod +x install-clj-kondo
+./install-clj-kondo
+```
+
+---
 
 #### 🐍 Python（使用 pyenv 安装推荐）
 ```bash
@@ -137,47 +121,9 @@ sudo apt install nodejs npm
 
 ---
 
-#### 🌙 Lua / NASM / vterm
-```bash
-sudo apt install lua5.3 nasm libvterm-dev cmake make gcc
-```
-
----
-
-#### ☯️ Clojure 配置（Linux）
-```bash
-sudo apt install openjdk-17-jdk clojure leiningen
-
-curl -sLO https://raw.githubusercontent.com/clj-kondo/clj-kondo/master/script/install-clj-kondo
-chmod +x install-clj-kondo
-./install-clj-kondo
-```
-
----
-
-#### 🖼️ Emacs-Application-Framework（EAF）
-```bash
-cd site-lisp/
-git clone --depth=1 -b master https://github.com/emacs-eaf/emacs-application-framework.git
-pip install PyQt6 pyqt6-webengine sexpdata epc fitz frontend
-chmod +x ./install-eaf.py && ./install-eaf.py
-```
-
----
-
-#### 🌉 LSP-Bridge（Linux）
-```bash
-pip install epc orjson sexpdata six paramiko watchdog pyright setuptools
-```
-
 ---
 
 #### 🗂️ Dirvish 配置（Linux）
 ```bash
 sudo apt install fd-find libvips-tools ffmpegthumbnailer imagemagick poppler-utils
 ```
-
----
-
-#### 📑 Pandoc 安装（可选）
-[🔗 下载 Pandoc](https://github.com/jgm/pandoc/releases)
