@@ -50,6 +50,7 @@
 (global-set-key (kbd "C-<backspace>") 'my/delete-word-backward)
 (global-set-key (kbd "M-<backspace>") 'my/delete-word-backward)
 (global-set-key (kbd "C-S-<backspace>") 'my/delete-line-backward)
+
 ;; 绑定 C-k 为我们自定义的不保存删除内容的命令
 (global-set-key (kbd "C-k") 'my/kill-line-no-save)
 

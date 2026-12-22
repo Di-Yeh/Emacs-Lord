@@ -7,8 +7,11 @@
 (setq straight-vc-git-default-clone-depth 1)
 
 (use-package drag-stuff
-             :bind (("<M-up>" . drag-stuff-up)
-                    ("<M-down>" . drag-stuff-down)))
+  :ensure t
+  :config
+  (drag-stuff-global-mode 1)
+  :bind (("M-+" . drag-stuff-up)
+         ("C-M-+" . drag-stuff-down)))
 
 ;; 使用 Vertico
 (use-package vertico
@@ -30,13 +33,13 @@
   (completion-category-defaults nil)
   (completion-category-overrides '((file (styles . (partial-completion)))))) ; 文件路径可用 partial
 
-;; Consult 替代 Swiper 和 Counsel
+;; Consult
 (use-package consult
   :ensure t
-  :bind (("C-s" . consult-line)               ; 替代 swiper
-         ("C-r" . consult-line)								; 向后搜索
-         ("C-c f" . consult-recent-file)			; 替代 counsel-recentf
-         ("C-c g" . consult-git-grep))				; 替代 counsel-git
+  :bind (("C-s" . consult-line)				; 替代 swiper
+         ("C-r" . consult-line)				; 向后搜索
+         ("C-c f" . consult-recent-file)	; 替代 counsel-recentf
+         ("C-c g" . consult-git-grep))		; 替代 counsel-git
   :custom
   ;; ✅ 启用实时预览功能（等效 swiper）
   (consult-preview-key '(:debounce 0.2 any))  ;; 或 '(:debounce 0.3 any)
@@ -77,56 +80,19 @@
   (nerd-icons-completion-mode)
   (add-hook 'marginalia-mode-hook #'nerd-icons-completion-marginalia-setup))
 
+;; nerd-icons
+(use-package nerd-icons
+  :ensure t)
+
 (use-package ace-window 
-             :bind (("M-o" . 'ace-window)))
+  :bind (("M-o" . 'ace-window)))
 
 (use-package async
   :straight t
   :init
   ;; 自动加载 async byte-compile 的 hook（可选）
-  (dired-async-mode 1) ; 若你常用 Dired
+  (dired-async-mode 1)
   (async-bytecomp-package-mode 1)) ; 对插件异步 byte-compile，加快 Emacs 启动
-
-;; ============================
-;; indent-bars - 通用设置
-;; ============================
-(use-package indent-bars
-	:custom
-		(indent-bars-treesit-support t)
-    (indent-bars-treesit-wrap '((c argument_list parameter_list init_declarator parenthesized_expression)))
-	:hook ((c-mode csharp-mode rust-mode) . indent-bars-mode))
-
-(setq
-    indent-bars-no-descend-lists t
-    indent-bars-color '(highlight :face-bg t :blend 0.7)
-    indent-bars-pattern "|"
-    indent-bars-width-frac 0.25
-		indent-bars-highlight-current-depth '(:color "red" :blend 0.7)
-		indent-bars-starting-column 0
-  )
-
-(add-hook 'c++-mode-hook
-	  (lambda ()
-	    (setq-local 
-			indent-tabs-mode t ; make sure tabs-based indenting is on, even if we disable it globally
-			indent-bars-no-descend-lists nil) ; elisp is mostly continued lists!  allow bars to descend inside
-	    (indent-bars-mode 1)))
-
-(add-hook 'c-mode-hook
-	  (lambda ()
-	    (setq-local 
-			indent-tabs-mode t ; make sure tabs-based indenting is on, even if we disable it globally
-			indent-bars-no-descend-lists nil) ; elisp is mostly continued lists!  allow bars to descend inside
-	    (indent-bars-mode 1)))
-
-(use-package all-the-icons
-  :ensure t
-  :config
-  ;; 注意：安装完成后，请执行命令 M-x all-the-icons-install-fonts，
-  ;; 这将会自动下载并安装 all-the-icons 所需字体，如 Font Awesome、Material Design Icons 等，
-  ;; 否则图标可能显示为乱码或问号。
-  (unless (file-exists-p (expand-file-name "fonts/all-the-icons.ttf" user-emacs-directory))
-    (message "请运行 M-x all-the-icons-install-fonts 安装 all-the-icons 字体。")))
 
 (use-package marginalia
   :ensure t
@@ -134,7 +100,7 @@
   (marginalia-mode))
 
 (use-package neotree
-	:ensure t)
+  :ensure t)
 
 ;; --------------------------------------------
 ;; 配置 Projectile：项目管理工具，用于快速在项目间跳转、搜索文件、查找符号等
@@ -169,8 +135,7 @@
 
 ;; 自定义 iedit-dwim 函数：
 (defun iedit-dwim (arg)
-  "启动 iedit 模式。
-如果传入前缀参数，则在整个缓冲区中匹配，否则仅匹配当前函数内部的内容。"
+  "启动 iedit 模式如果传入前缀参数，则在整个缓冲区中匹配，否则仅匹配当前函数内部的内容"
   (interactive "P")
   (if arg
       (iedit-mode)
@@ -196,128 +161,6 @@
 (global-set-key (kbd "C-M->") 'mc/mark-next-like-this)
 (global-set-key (kbd "C-M-<") 'mc/mark-previous-like-this)
 (global-set-key (kbd "C-c C-<") 'mc/mark-all-like-this)
-
-;; ================================
-;; Org-Roam 设置
-;; ================================
-
-(use-package org-roam
-  :ensure t
-  :init
-  ;; 预先定义占位目录（启动时不设置具体目录）
-  (setq org-roam-directory nil)
-  (setq org-roam-dailies-directory "daily/"))
-
-;; 自定义函数：选择 org-roam 根目录并自动设置
-(require 'org-roam-dailies)
-
-(defvar my/org-roam-dir-file
-  (expand-file-name ".org-roam-dir.el" user-emacs-directory)
-  "保存 org-roam 目录路径的文件。")
-
-(defun my/load-org-roam-directory ()
-  "从配置文件读取 org-roam 目录。"
-  (when (file-exists-p my/org-roam-dir-file)
-    (load-file my/org-roam-dir-file)
-    (when (and (boundp 'my/saved-org-roam-directory)
-               (file-directory-p my/saved-org-roam-directory))
-      (setq org-roam-directory (file-truename my/saved-org-roam-directory))
-      (setq org-roam-dailies-directory "daily/")
-      (org-roam-db-sync)
-      (org-roam-db-autosync-mode 1)
-      (message "已载入 org-roam 目录：%s" org-roam-directory))))
-
-(defun my/set-org-roam-directory ()
-  "手动选择 org-roam 的主目录，并设置相关路径。"
-  (interactive)
-  (let* ((selected-dir (read-directory-name "选择 org-roam 笔记主目录: "))
-         (daily-dir (expand-file-name "daily/" selected-dir)))
-    ;; 保存路径
-    (setq my/saved-org-roam-directory (file-truename selected-dir))
-    ;; 保存到文件
-    (with-temp-file my/org-roam-dir-file
-      (insert (format "(setq my/saved-org-roam-directory %S)\n"
-                      my/saved-org-roam-directory)))
-    ;; 应用设置
-    (setq org-roam-directory my/saved-org-roam-directory)
-    (setq org-roam-dailies-directory "daily/")
-    ;; 创建目录
-    (unless (file-directory-p org-roam-directory)
-      (make-directory org-roam-directory t))
-    (unless (file-directory-p daily-dir)
-      (make-directory daily-dir t))
-    ;; 同步数据库
-    (org-roam-db-sync)
-    (org-roam-db-autosync-mode 1)
-    (message "org-roam 目录已设置为: %s" org-roam-directory)))
-
-;; 全局快捷键绑定
-(global-set-key (kbd "C-c C-d") #'my/set-org-roam-directory)
-
-;; 启动时尝试自动加载目录设置
-(my/load-org-roam-directory)
-
-
-;; 可视化 UI（浏览器中查看笔记图谱）
-(use-package org-roam-ui
-  :ensure t
-  :after org-roam
-  :custom
-  (org-roam-ui-sync-theme t)
-  (org-roam-ui-follow t)
-  (org-roam-ui-update-on-save t))
-
-;; ================================
-;; Org-mode 标题与列表美化
-;; ================================
-
-;; 基础 Org 设置
-(setq org-startup-indented t              ;; 自动缩进
-      org-hide-leading-stars t            ;; 隐藏原生星号前缀
-      org-ellipsis " ▼"                   ;; 折叠提示符
-      org-pretty-entities t               ;; 显示符号替换（√ → ✓ 等）
-      org-hide-emphasis-markers t         ;; 隐藏 *强调* 的星号
-      org-image-actual-width '(300))      ;; 图像宽度
-
-(use-package org-superstar
-  :ensure t
-  :hook (org-mode . org-superstar-mode)
-  :init
-  (setq
-   ;; 设置 headline 的符号（最多支持8级）
-   org-superstar-headline-bullets-list '("♚" "♛" "♜" "♝" "♞" "♟" "☭" "✿" "◉")
-   ;; 美化列表符号 - 替换 -, +, *
-   org-superstar-item-bullet-alist '((?- . "•") (?+ . "⊕")) ;; 原版 '((?- . "➖") (?+ . "➕") (?* . "•"))
-   ;; 隐藏前导星号（只保留替代符号）
-   org-hide-leading-stars t
-   org-superstar-leading-bullet " "
-   ;; 美化 checkbox
-   org-superstar-special-todo-items t))
-
-;; 美化 checkbox 样式
-(setq org-checkbox-symbols
-      '((?X . "[☑]") 
-        (?\s . "[☐]") 
-        (?- . "[❍]")))
-(font-lock-add-keywords 'org-mode
-  '(("\\[\\([X ]\\)\\]" . font-lock-function-name-face)))
-
-;; 设置 TODO / DONE 的样式（可自行修改颜色）
-(setq org-todo-keyword-faces
-      '(("TODO" . (:background "#ffcccc" :foreground "#990000" :weight bold))
-        ("DONE" . (:background "#ccffcc" :foreground "#006600" :weight bold))))
-
-;; 自动隐藏星号的 foreground（让星号看不见，但结构还在）
-(defun my/org-hide-leading-star-fix (&rest _)
-  "让 `org-hide` face 与背景一致，实现隐藏星号效果。"
-  (when (facep 'org-hide)
-    (let ((bg (face-background 'default nil 'default)))
-      (set-face-foreground 'org-hide bg))))
-
-;; 加入到主题切换 hook
-(advice-add 'load-theme :after #'my/org-hide-leading-star-fix)
-;; 初始执行一次
-(my/org-hide-leading-star-fix)
 
 ;; --- dirvish ------------
 ;; 安装 dirvish
@@ -365,13 +208,13 @@
 (use-package corfu
   :straight t
   :init
-  (global-corfu-mode)
+  (global-corfu-mode -1)
   :custom
   (corfu-auto t)              ;; 自动弹出
   (corfu-auto-delay 0)
   (corfu-auto-prefix 1)
   (corfu-preselect 'prompt)
-  (corfu-popupinfo-mode t))   ;; 显示文档 (类似 company-quickhelp)
+  (corfu-popupinfo-mode t))	  ;; 显示文档 (类似 company-quickhelp)
 
 (use-package corfu-popupinfo
   :after corfu
@@ -387,61 +230,123 @@
   (add-to-list 'completion-at-point-functions #'cape-file)
   (add-to-list 'completion-at-point-functions #'cape-keyword))
 
-;; 确保已安装 tree-sitter 及 tree-sitter-langs（推荐使用 use-package 来管理它们）
-(use-package tree-sitter
+(defun my/consult-in-region (&rest args)
+  (apply (if vertico-mode
+             #'consult-completion-in-region
+           #'completion--in-region)
+         args))
+
+;; 切換 Corfu 彈窗 <-> 底部 Minibuffer 補全 (C-c c)
+(defun my/toggle-completion-ui ()
+  "在 Corfu 游標懸浮補全與底部全寬 Minibuffer 補全之間切換。"
+  (interactive)
+  (if (bound-and-true-p global-corfu-mode)
+      (progn
+        (global-corfu-mode -1)
+        (setq completion-in-region-function #'my/consult-in-region)
+        (message "補全模式已切換為：【底部 Minibuffer 補全】(按 C-M-i 觸發)"))
+    (progn
+      (global-corfu-mode 1)
+      (message "補全模式已切換為：【Corfu 游標自動彈窗】"))))
+
+;; Org-mode 标题与列表美化
+;; 基础 Org 设置
+(setq org-startup-indented t              ;; 自动缩进
+      org-hide-leading-stars t            ;; 隐藏原生星号前缀
+      org-ellipsis " ▼"                   ;; 折叠提示符
+      org-pretty-entities t               ;; 显示符号替换（√ → ✓ 等）
+      org-hide-emphasis-markers t         ;; 隐藏 *强调* 的星号
+      org-image-actual-width '(300))      ;; 图像宽度
+
+;; 可视化 UI（浏览器中查看笔记图谱）
+(use-package org-roam-ui
   :ensure t
-  :hook ((c-mode
-          c++-mode
-          lua-mode
-          python-mode)
-         . tree-sitter-mode)
-  :config
-  (add-hook 'tree-sitter-after-on-hook #'tree-sitter-hl-mode))
+  :after org-roam
+  :custom
+  (org-roam-ui-sync-theme t)
+  (org-roam-ui-follow t)
+  (org-roam-ui-update-on-save t))
 
-(use-package clang-format+
-	:ensure t)
-(use-package clang-format
-	:ensure t)
-
-(add-hook 'c-mode-common-hook #'clang-format+-mode)
-
-;; 使用 nasm-mode（适用于 MASM/NASM）
-(use-package nasm-mode
+(use-package org-superstar
   :ensure t
-  :mode ("\\.\\(asm\\|s\\|S\\)\\'" . nasm-mode))
+  :hook (org-mode . (lambda ()
+                      ;; 延遲到 org-indent-mode 之後啟動，並強制刷新高亮
+                      (run-at-time 0.05 nil
+                                   (lambda (buf)
+                                     (when (buffer-live-p buf)
+                                       (with-current-buffer buf
+                                         (org-superstar-mode 1)
+                                         (font-lock-flush)
+                                         (font-lock-ensure))))
+                                   (current-buffer))))
+  :custom
+  ;; 设置 headline 的符号
+  (org-superstar-headline-bullets-list '("🪐" "🧭" "🌕" "🌐" "🌟" "🔥" "⚡" "⛄"))
+  ;; 美化列表符号 - 替换 -, +, *
+  (org-superstar-item-bullet-alist '((?- . ?•) (?+ . ?⊕)))
+  ;; 彻底移除前导星号（搭配 org-startup-indented 更乾淨）
+  (org-superstar-remove-leading-stars t)
+  ;; 美化 TODO 关键字
+  (org-superstar-special-todo-items t))
 
-(setq asm-comment-char ?\#) ; 默认是 `;`，你可以按需设置为 `#` 或 `;`
-(add-hook 'asm-mode-hook
+;; 美化 checkbox 样式（放進 org-mode-hook 確保不干擾初始渲染）
+(add-hook 'org-mode-hook
           (lambda ()
-            (setq tab-always-indent 'complete)
-            (electric-indent-local-mode -1) ; 防止自动缩进乱跳
-            (setq indent-tabs-mode t)
-            (setq tab-width 8)))
+            (font-lock-add-keywords
+             nil
+             '(("\\[\\([X ]\\)\\]" . font-lock-function-name-face)))))
 
-(use-package tree-sitter-langs
-  :ensure t
-  :after tree-sitter)
+;; 设置 TODO / DONE 的样式
+(setq org-todo-keyword-faces
+      '(("TODO" . (:background "#ffcccc" :foreground "#990000" :weight bold))
+        ("DONE" . (:background "#ccffcc" :foreground "#006600" :weight bold))))
 
-;; 安装并配置 rainbow-delimiters 插件
+;; 自动隐藏星号的 foreground（让星号看不见，但结构还在）
+(defun my/org-hide-leading-star-fix (&rest _)
+  "让 `org-hide` face 与背景一致，实现隐藏星号效果"
+  (when (facep 'org-hide)
+    (let ((bg (face-background 'default nil 'default)))
+      (set-face-foreground 'org-hide bg))))
+
+;; 加入到主题切换 hook
+(advice-add 'load-theme :after #'my/org-hide-leading-star-fix)
+;; 初始执行一次
+(my/org-hide-leading-star-fix)
+
+(defun my/force-org-tab-width ()
+  (when (derived-mode-p 'org-mode)
+    (setq-local tab-width 8)))
+
+;; 在打開檔案的最後階段強制設為 8
+(add-hook 'find-file-hook #'my/force-org-tab-width 90)
+;; 在切換到 org-mode 的最後階段也強制設為 8
+(add-hook 'org-mode-hook #'my/force-org-tab-width 90)
+
+;; rainbow-delimiters 插件
+(defun my/apply-rainbow-delimiters-faces (&rest _)
+  "在載入或切換主題後套用自訂的 rainbow-delimiters 配色"
+  (custom-set-faces
+   '(rainbow-delimiters-depth-1-face ((t (:foreground "#61afef")))) ; 亮天藍
+   '(rainbow-delimiters-depth-2-face ((t (:foreground "#e5c07b")))) ; 亮金黃
+   '(rainbow-delimiters-depth-3-face ((t (:foreground "#c678dd")))) ; 亮紫羅蘭
+   '(rainbow-delimiters-depth-4-face ((t (:foreground "#56b6c2")))) ; 亮青色
+   '(rainbow-delimiters-depth-5-face ((t (:foreground "#98c379")))) ; 亮翠綠
+   '(rainbow-delimiters-depth-6-face ((t (:foreground "#ff9e64")))) ; 亮橘色
+   '(rainbow-delimiters-depth-7-face ((t (:foreground "#ff757f")))) ; 亮珊瑚紅
+   '(rainbow-delimiters-depth-8-face ((t (:foreground "#7dcfff")))) ; 冰河藍
+   '(rainbow-delimiters-depth-9-face ((t (:foreground "#bb9af7")))) ; 薰衣草亮紫
+   ;; 未配對 / 錯誤括號
+   '(rainbow-delimiters-unmatched-face ((t (:foreground "#ff0055" :weight bold))))
+   '(rainbow-delimiters-mismatched-face ((t (:foreground "#ff0055" :weight bold))))))
+
 (use-package rainbow-delimiters
   :ensure t
   :hook (prog-mode . rainbow-delimiters-mode)
   :config
-  ;; 自定义括号嵌套层级的颜色（可调整）
-  (set-face-foreground 'rainbow-delimiters-depth-1-face  "#7fbbb3") ; 淡青
-  (set-face-foreground 'rainbow-delimiters-depth-2-face  "#83c092") ; 淡绿
-  (set-face-foreground 'rainbow-delimiters-depth-3-face  "#dbbc7f") ; 黄色
-  (set-face-foreground 'rainbow-delimiters-depth-4-face  "#e69875") ; 橙红
-  (set-face-foreground 'rainbow-delimiters-depth-5-face  "#d699b6") ; 粉紫
-  (set-face-foreground 'rainbow-delimiters-depth-6-face  "#a7c080") ; 浅绿
-  (set-face-foreground 'rainbow-delimiters-depth-7-face  "#e67e80") ; 红色
-  (set-face-foreground 'rainbow-delimiters-depth-8-face  "#a3be8c") ; 浅草绿
-  (set-face-foreground 'rainbow-delimiters-depth-9-face  "#d08770") ; 土黄
-  ;; 非法括号颜色
-  (set-face-foreground 'rainbow-delimiters-unmatched-face "#ff0066"))
-
-(use-package vterm
-	:ensure t)
+  ;; 套件首次載入時立即套用一次
+  (my/apply-rainbow-delimiters-faces)
+  ;; 之後每次切換主題時自動重新套用
+  (add-hook 'enable-theme-functions #'my/apply-rainbow-delimiters-faces))
 
 (use-package lv
   :straight t)
@@ -461,40 +366,7 @@
 
   ;; 如果你觉得按键提示太快消失，可手动设置等待时间（单位为秒）
   (setq avy-timeout-seconds 2)
-  (message "🚀 avy 快速跳转已加载"))
-
-;; --------------------------------------------------
-;; eglot 基础配置（Emacs 28+）
-;; --------------------------------------------------
-
-(setq straight-vc-git-default-clone-depth 1)
-(use-package markdown-mode
-  :straight t  ; 明确指定用 straight 安装
-  :mode ("README\\.md\\'" . gfm-mode)
-  :init (setq markdown-command "multimarkdown"))
-
-(use-package cmake-mode
-  :straight t
-  :mode ("CMakeLists\\.txt\\'" "\\.cmake\\'"))
-
-;; 自動生成 XML 文件註釋
-(use-package yasnippet
-  :straight t
-  :config
-  (yas-global-mode 1))
-
-(defun my-insert-vs-doc ()
-  "直接插入 VS 風格的 XML 註釋，不依賴名稱查找。"
-  (interactive)
-  (require 'yasnippet nil t)
-  (if (fboundp 'yas-expand-snippet)
-      (let ((vs-tpl "/// <summary>\n/// $1\n/// </summary>\n/// <param name=\"$2\">$3</param>\n/// <returns>$4</returns>$0"))
-        ;; 直接展開字串模板，不需要 yas-lookup-snippet
-        (yas-expand-snippet vs-tpl))
-    (message "錯誤：yasnippet 插件尚未就緒")))
-
-;; 綁定一個「絕對安全」的快捷鍵
-(global-set-key (kbd "C-c s") #'my-insert-vs-doc)
+  (message "✔ avy 快速跳转已加载"))
 
 ;; Separedit (這是編輯註釋的神器，強烈建議保留)
 (use-package separedit
@@ -505,24 +377,20 @@
   :ensure t
   :bind ([f8] . neotree-toggle)) ; 设置快捷键 F8 开关
 
-(require 'eglot)
-;; 不要自动在所有支持的 mode 启动 eglot
-;; 你需要时再手动 M-x eglot
-(setq eglot-autoshutdown t)   ;; buffer 关闭就退出 LSP
-(setq eglot-confirm-server-initiated-edits nil)
-
-(add-to-list 'eglot-server-programs
-             '((c-mode c++-mode) "clangd"))
-
 (setq completion-styles '(orderless))
 (setq tab-always-indent 'complete)
 
-(use-package flycheck
-  :straight t
-  :hook (prog-mode . flycheck-mode)
+;; 啟動連字
+(use-package ligature
+  :ensure t
   :config
-  (setq flycheck-check-syntax-automatically '(save idle-change)
-        flycheck-idle-change-delay 1.0))
+  (ligature-set-ligatures t
+                          '("==" "===" "!=" "!==" "=~" "!~" "->" "=>" "->>" "=>>"
+                            "<-" "<=" "<==" "<<-" "<<=" ">=" ">>=" ">>>=" "<>"
+                            "&&" "||" "++" "--" "**" "***" "::" ":::" ":="
+                            "//" "///" "/*" "*/" "<!--" "-->" "<~" "~>" "<~>"
+                            "www" "ff" "fi" "fl" "ffi" "ffl" "ll" "tt" "st" "ct")))
+(global-ligature-mode t)
 
 (use-package undo-tree
   :ensure t

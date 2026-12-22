@@ -19,6 +19,7 @@
 ;; （可选）完全忽略某些 warning 类型
 ;; (setq warning-suppress-types '((comp) (native-compile)))
 
+(global-visual-line-mode 1)
 
 ;; ----------------------------
 ;; 定义一个 toggle 函数，允许你动态切换显示/隐藏警告
@@ -48,5 +49,15 @@
 ;; ----------------------------
 (global-set-key (kbd "C-c C-w") #'my/toggle-warning-verbosity)
 
+
+;; ----------------------------
+;; TAB设置
+;; ----------------------------
+(setq-default tab-width 4)
+(defun my-force-tab-width-4 ()
+  (setq tab-width 4))
+
+;; 无论进入什么模式，都强制设置一次
+(add-hook 'after-change-major-mode-hook 'my-force-tab-width-4)
 
 (provide 'init-const)

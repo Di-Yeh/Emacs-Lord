@@ -18,7 +18,6 @@
     ;; 如果你的 Emacs 版本没有 scroll-down-line，则用 scroll-down
     (scroll-down 1)))
 
-
 (defun my/get-installed-plugin-names ()
   "返回当前已安装插件的名称列表，从 `package-alist` 中提取（字符串列表）。"
   (if (boundp 'package-alist)
@@ -27,7 +26,6 @@
                  (symbol-name (car pkg)))
                package-alist))
     '()))
-
 
 (defun my/choose-plugin-and-display-functions ()
   "提示你选择一个插件名称，然后显示所有与该插件名称匹配的命令及其功能介绍（取其文档字符串第一行）。"
@@ -78,10 +76,10 @@
 
 (defun my/toggle-comment-region-or-line ()
   "注释或取消注释当前行或选中区域"
-	(interactive)
-	(if (use-region-p)
-			(comment-or-uncomment-region (region-beginning) (region-end))
-		(comment-line 1)))
+  (interactive)
+  (if (use-region-p)
+	  (comment-or-uncomment-region (region-beginning) (region-end))
+	(comment-line 1)))
 
 (defun my/change-char ()
   "如果光标所在处有字符，则提示用户输入新的字符，
@@ -96,7 +94,6 @@
       (delete-char 1)
       (insert-char new-char 1))))
 
-
 (defun my/query-replace-read-args-advice (orig-fun &rest args)
   "Advice for `query-replace-read-args'.
 在原始 PROMPT 前面添加自定义选项说明，而不单独调用 `message`。"
@@ -106,20 +103,6 @@
 
 (advice-add 'query-replace-read-args :around #'my/query-replace-read-args-advice)
 (advice-add 'query-replace-regexp-read-args :around #'my/query-replace-read-args-advice)
-
-
-(defun my/list-lsp-diagnostics ()
-  "显示当前诊断信息:
-如果当前启用了 lsp-bridge，则使用 `lsp-bridge-diagnostic-list`；
-否则使用 Flycheck 的 `flycheck-list-errors`。"
-  (interactive)
-  (if (and (bound-and-true-p lsp-bridge-mode)
-           (fboundp 'lsp-bridge-diagnostic-list))
-      (lsp-bridge-diagnostic-list)
-    (if (fboundp 'flycheck-list-errors)
-        (flycheck-list-errors)
-      (message "当前环境中未检测到 lsp-bridge 或 flycheck。"))))
-
 
 ;; 调整窗口宽度：通用函数和专门的包装命令
 (defun my/adjust-window-width (delta)
@@ -139,7 +122,6 @@
   "增加当前窗口宽度 1 列。"
   (interactive)
   (my/adjust-window-width 1))
-
 
 ;; 调整窗口高度：通用函数和专门的包装命令
 (defun my/adjust-window-height (delta)
@@ -241,25 +223,23 @@
 (global-set-key (kbd "C-M-/") #'my/select-line-next)
 (global-set-key (kbd "C-M-?") #'my/select-line-previous)
 (global-set-key (kbd "C-@") #'set-mark-command)
+(global-set-key (kbd "C-<return>") 'set-mark-command)
 
 (global-set-key (kbd "C-S-o") 'my/open-insert-line)
 
-(global-set-key (kbd "C-{") 'my/shrink-window-width)
-(global-set-key (kbd "C-}") 'my/enlarge-window-width)
+(global-set-key (kbd "C-M-(") 'my/shrink-window-width)
+(global-set-key (kbd "C-M-)") 'my/enlarge-window-width)
 (global-set-key (kbd "M-[") 'my/shrink-window-height)
 (global-set-key (kbd "M-]") 'my/enlarge-window-height)
 
-(global-set-key (kbd "C-<return>") 'electric-newline-and-maybe-indent)
+;; sly
+(global-set-key (kbd "C-c M-s") 'sly)
 
-;; neotree
-(global-set-key (kbd "C-c n") 'neotree-toggle)
+;; org-roam
+(global-set-key (kbd "C-c C-d") #'my/set-org-roam-directory)
 
 ;; 绑定快捷键 C-c h 调用该函数
 (global-set-key (kbd "C-c h") 'my/choose-plugin-and-display-functions)
-
-;; markdown-view-mode
-(global-set-key (kbd "C-c m v") 'markdown-view-mode)
-(global-set-key (kbd "C-c m m") 'markdown-mode)
 
 ;; 将缩进函数绑定到 C-c >
 (global-set-key (kbd "C->") 'my/indent-region-or-tab)
@@ -273,52 +253,14 @@
 ;; 將替換字符函數綁定到 C-c C
 (global-set-key (kbd "C-c C") 'my/change-char)
 
-;; lsp显示错误
-(global-set-key (kbd "C-c l e") 'my/list-lsp-diagnostics)
-
-;; ts-fold
-(global-set-key (kbd "C-c t t") 'ts-fold-toggle)    ;; 切换当前语法节点的折叠状态
-(global-set-key (kbd "C-c t o") 'ts-fold-open-all)    ;; 展开所有折叠节点
-(global-set-key (kbd "C-c t c") 'ts-fold-close-all)   ;; 折叠所有语法节点
-
-;; g++配置快捷键
-(global-set-key (kbd "<f5>") 'quickrun)
-
-;; Cmake 构建快捷键
-(global-set-key (kbd "C-c c") 'my/create-cmake-project)
-(global-set-key (kbd "C-c B") 'my/cmake-configure-and-build)
-
-;; Visual Studio 项目编译快捷键
-;; devenv.com
-(global-set-key (kbd "<f7>") #'my/compile-project)
-;; nmake
-(global-set-key (kbd "<C-f7>") #'my/nmake-build)
-;; 运行
-(global-set-key (kbd "<C-f5>") #'my/run-vs-exe)
-
-;; 将调试函数绑定到全局快捷键
-(global-set-key (kbd "C-M-g") 'my-gdb-run)
-
-;; org-roam
-(global-set-key (kbd "C-c C-n") 'org-roam-node-find)
-
-;; 定义 org-roam 快捷键前缀
-(define-prefix-command 'org-roam-prefix-map)
-(global-set-key (kbd "C-c r") 'org-roam-prefix-map)
-
-;; 设置具体子命令
-(define-key org-roam-prefix-map (kbd "f") #'org-roam-node-find)
-(define-key org-roam-prefix-map (kbd "i") #'org-roam-node-insert)
-(define-key org-roam-prefix-map (kbd "c") #'org-roam-capture)
-(define-key org-roam-prefix-map (kbd "l") #'org-roam-buffer-toggle)
-(define-key org-roam-prefix-map (kbd "u") #'org-roam-ui-mode)
+;; 標記文字
+(global-set-key (kbd "C-c C-M-h r") 'highlight-regexp)
+(global-set-key (kbd "C-c C-M-h l") 'highlight-lines-matching-regexp)
+(global-set-key (kbd "C-c C-M-h .") 'highlight-symbol-at-point)
+(global-set-key (kbd "C-c C-M-h u") 'unhighlight-regexp)
 
 (global-set-key (kbd "C-c e") #'eshell)
 
 (global-set-key (kbd "C-c v") #'vterm)
-
-
-
-
 
 (provide 'init-keymap)

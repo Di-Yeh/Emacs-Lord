@@ -1,6 +1,7 @@
 ;;; init-elpa.el --- 混合使用 package.el 和 straight.el -*- lexical-binding: t; -*-
+
 ;; ====================================================================
-;; 一、package.el 初始化（响应 :ensure t）
+;; package.el 初始化（响应 :ensure t）
 ;; ====================================================================
 (setq package-enable-at-startup nil
       package-archives
@@ -17,9 +18,8 @@
 (unless (package-installed-p 'use-package)
   (package-install 'use-package))
 
-
 ;; ====================================================================
-;; 二、bootstrap straight.el（响应 :straight t）
+;; bootstrap straight.el（响应 :straight t）
 ;; ====================================================================
 (defvar bootstrap-version)
 (let* ((bootstrap-file
@@ -41,7 +41,7 @@
 
 
 ;; ====================================================================
-;; 三、use-package 基础配置
+;; use-package 基础配置
 ;; ====================================================================
 (require 'use-package)
 ;; 让 “没写 :straight” 的 use-package 都默认 :ensure t
@@ -49,13 +49,6 @@
       use-package-always-defer     t
       use-package-expand-minimally t
       use-package-verbose          t)
-
-;; 例子：
-;; (use-package magit)           ; 会自动用 package.el 安装（等同于 :ensure t）
-;; (use-package some-lib
-;;   :straight t)                ; 会用 straight.el clone & build
-;; (use-package built-in-lib
-;;   :straight nil :ensure nil)  ; 内置包，不安装也不报错
 
 (provide 'init-elpa)
 ;;; init-elpa.el ends here
