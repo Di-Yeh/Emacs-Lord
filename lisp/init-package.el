@@ -17,43 +17,54 @@
 (use-package vertico
   :straight t
   :init
-  (vertico-mode 1))
+  (vertico-mode 1)
+  :custom
+  (vertico-cycle t))
 
-;; 使用 Marginalia 显示候选项额外信息（类似 ivy-rich）
+;; Marginalia 显示候选项额外资讯
 (use-package marginalia
   :straight t
+  :custom
+  (marginalia-max-relative-age 0)
+  (marginalia-align 'right)       ;; 让註解整齐靠右对齐
+  (marginalia-field-width 60)     ;; 限制右侧说明最多佔 60 字元，避免撑爆视窗
   :init
   (marginalia-mode 1))
 
-;; Orderless 提供模糊匹配（比 ivy 更自由）
+;; Orderless 提供模糊匹配
 (use-package orderless
-  :ensure t
+  :straight t
   :custom
-  (completion-styles '(orderless basic)) ; 使用 orderless 做为主要匹配风格
+  (completion-styles '(orderless basic))
   (completion-category-defaults nil)
-  (completion-category-overrides '((file (styles . (partial-completion)))))) ; 文件路径可用 partial
+  (completion-category-overrides '((file (styles . (partial-completion))))))
 
 ;; Consult
 (use-package consult
-  :ensure t
+  :straight t
   :bind (("C-s" . consult-line)				; 替代 swiper
          ("C-r" . consult-line)				; 向后搜索
          ("C-c f" . consult-recent-file)	; 替代 counsel-recentf
          ("C-c g" . consult-git-grep))		; 替代 counsel-git
   :custom
-  ;; ✅ 启用实时预览功能（等效 swiper）
+  ;; 启用实时预览功能
   (consult-preview-key '(:debounce 0.2 any))  ;; 或 '(:debounce 0.3 any)
-  ;; ✅ 默认不显示太多 preview 窗口
+  ;; 默认不显示太多 preview 窗口
   (consult-narrow-key "<")
-  ;; 可选：让 consult-line 默认从当前点开始往后找
-  (consult-line-start-from-top nil))
+  :config
+  (setq completion-in-region-function
+        (lambda (&rest args)
+          (apply (if vertico-mode
+                     #'consult-completion-in-region
+                   #'completion--in-region)
+                 args))))
 
 ;; ✅ 这个函数会确保实时预览在 minibuffer 启用
 (add-hook 'completion-list-mode-hook #'consult-preview-at-point-mode)
 
 ;; Embark 提供对候选项的上下文操作（光标移动到候选项时按 C-. 可以弹出操作菜单）
 (use-package embark
-  :ensure t
+  :straight t
   :bind
   (("C-." . embark-act)
    ("C-h B" . embark-bindings)) ;; 查看当前 keymap 的所有绑定
@@ -62,7 +73,7 @@
 
 ;; 更好地与 consult 结合
 (use-package embark-consult
-  :ensure t
+  :straight t
   :hook (embark-collect-mode . consult-preview-at-point-mode))
 
 ;; which-key
@@ -72,19 +83,8 @@
   :config
   (which-key-mode))
 
-;; 可选：美化 minibuffer（建议搭配）
-(use-package nerd-icons-completion
-  :ensure t
-  :after marginalia
-  :config
-  (nerd-icons-completion-mode)
-  (add-hook 'marginalia-mode-hook #'nerd-icons-completion-marginalia-setup))
-
-;; nerd-icons
-(use-package nerd-icons
-  :ensure t)
-
-(use-package ace-window 
+(use-package ace-window
+  :straight t
   :bind (("M-o" . 'ace-window)))
 
 (use-package async
@@ -98,6 +98,18 @@
   :ensure t
   :config
   (marginalia-mode))
+
+;; nerd-icons
+(use-package nerd-icons
+  :straight t)
+
+;; 美化 minibuffer
+(use-package nerd-icons-completion
+  :straight t
+  :after marginalia
+  :init
+  (nerd-icons-completion-mode 1)
+  (nerd-icons-completion-marginalia-setup))
 
 (use-package neotree
   :ensure t)
@@ -237,24 +249,24 @@
            #'completion--in-region)
          args))
 
-;; 切換 Corfu 彈窗 <-> 底部 Minibuffer 補全 (C-c c)
+;; 切换 Corfu 弹窗 <-> 底部 Minibuffer 补全 (C-c c)
 (defun my/toggle-completion-ui ()
-  "在 Corfu 游標懸浮補全與底部全寬 Minibuffer 補全之間切換。"
+  "在 Corfu 游标悬浮补全与底部全宽 Minibuffer 补全之间切换。"
   (interactive)
   (if (bound-and-true-p global-corfu-mode)
       (progn
         (global-corfu-mode -1)
         (setq completion-in-region-function #'my/consult-in-region)
-        (message "補全模式已切換為：【底部 Minibuffer 補全】(按 C-M-i 觸發)"))
+        (message "补全模式已切换为：【底部 Minibuffer 补全】(按 C-M-i 触发)"))
     (progn
       (global-corfu-mode 1)
-      (message "補全模式已切換為：【Corfu 游標自動彈窗】"))))
+      (message "补全模式已切换为：【Corfu 游标自动弹窗】"))))
 
 ;; Org-mode 标题与列表美化
 ;; 基础 Org 设置
 (setq org-startup-indented t              ;; 自动缩进
       org-hide-leading-stars t            ;; 隐藏原生星号前缀
-      org-ellipsis " ▼"                   ;; 折叠提示符
+      org-ellipsis " ▼"                   ;; 折迭提示符
       org-pretty-entities t               ;; 显示符号替换（√ → ✓ 等）
       org-hide-emphasis-markers t         ;; 隐藏 *强调* 的星号
       org-image-actual-width '(300))      ;; 图像宽度
@@ -271,7 +283,7 @@
 (use-package org-superstar
   :ensure t
   :hook (org-mode . (lambda ()
-                      ;; 延遲到 org-indent-mode 之後啟動，並強制刷新高亮
+                      ;; 延迟到 org-indent-mode 之后启动，并强制刷新高亮
                       (run-at-time 0.05 nil
                                    (lambda (buf)
                                      (when (buffer-live-p buf)
@@ -290,7 +302,7 @@
   ;; 美化 TODO 关键字
   (org-superstar-special-todo-items t))
 
-;; 美化 checkbox 样式（放進 org-mode-hook 確保不干擾初始渲染）
+;; 美化 checkbox 样式（放进 org-mode-hook 确保不干扰初始渲染）
 (add-hook 'org-mode-hook
           (lambda ()
             (font-lock-add-keywords
@@ -318,25 +330,25 @@
   (when (derived-mode-p 'org-mode)
     (setq-local tab-width 8)))
 
-;; 在打開檔案的最後階段強制設為 8
+;; 在打开档案的最后阶段强制设为 8
 (add-hook 'find-file-hook #'my/force-org-tab-width 90)
-;; 在切換到 org-mode 的最後階段也強制設為 8
+;; 在切换到 org-mode 的最后阶段也强制设为 8
 (add-hook 'org-mode-hook #'my/force-org-tab-width 90)
 
 ;; rainbow-delimiters 插件
 (defun my/apply-rainbow-delimiters-faces (&rest _)
-  "在載入或切換主題後套用自訂的 rainbow-delimiters 配色"
+  "在载入或切换主题后套用自订的 rainbow-delimiters 配色"
   (custom-set-faces
-   '(rainbow-delimiters-depth-1-face ((t (:foreground "#61afef")))) ; 亮天藍
-   '(rainbow-delimiters-depth-2-face ((t (:foreground "#e5c07b")))) ; 亮金黃
-   '(rainbow-delimiters-depth-3-face ((t (:foreground "#c678dd")))) ; 亮紫羅蘭
+   '(rainbow-delimiters-depth-1-face ((t (:foreground "#61afef")))) ; 亮天蓝
+   '(rainbow-delimiters-depth-2-face ((t (:foreground "#e5c07b")))) ; 亮金黄
+   '(rainbow-delimiters-depth-3-face ((t (:foreground "#c678dd")))) ; 亮紫罗兰
    '(rainbow-delimiters-depth-4-face ((t (:foreground "#56b6c2")))) ; 亮青色
-   '(rainbow-delimiters-depth-5-face ((t (:foreground "#98c379")))) ; 亮翠綠
+   '(rainbow-delimiters-depth-5-face ((t (:foreground "#98c379")))) ; 亮翠绿
    '(rainbow-delimiters-depth-6-face ((t (:foreground "#ff9e64")))) ; 亮橘色
-   '(rainbow-delimiters-depth-7-face ((t (:foreground "#ff757f")))) ; 亮珊瑚紅
-   '(rainbow-delimiters-depth-8-face ((t (:foreground "#7dcfff")))) ; 冰河藍
+   '(rainbow-delimiters-depth-7-face ((t (:foreground "#ff757f")))) ; 亮珊瑚红
+   '(rainbow-delimiters-depth-8-face ((t (:foreground "#7dcfff")))) ; 冰河蓝
    '(rainbow-delimiters-depth-9-face ((t (:foreground "#bb9af7")))) ; 薰衣草亮紫
-   ;; 未配對 / 錯誤括號
+   ;; 未配对 / 错误括号
    '(rainbow-delimiters-unmatched-face ((t (:foreground "#ff0055" :weight bold))))
    '(rainbow-delimiters-mismatched-face ((t (:foreground "#ff0055" :weight bold))))))
 
@@ -344,9 +356,9 @@
   :ensure t
   :hook (prog-mode . rainbow-delimiters-mode)
   :config
-  ;; 套件首次載入時立即套用一次
+  ;; 套件首次载入时立即套用一次
   (my/apply-rainbow-delimiters-faces)
-  ;; 之後每次切換主題時自動重新套用
+  ;; 之后每次切换主题时自动重新套用
   (add-hook 'enable-theme-functions #'my/apply-rainbow-delimiters-faces))
 
 (use-package lv
@@ -369,7 +381,7 @@
   (setq avy-timeout-seconds 2)
   (message "✔ avy 快速跳转已加载"))
 
-;; Separedit (這是編輯註釋的神器，強烈建議保留)
+;; Separedit (这是编辑註释的神器，强烈建议保留)
 (use-package separedit
   :straight t
   :bind ("C-c '" . separedit))
@@ -381,7 +393,7 @@
 (setq completion-styles '(orderless))
 (setq tab-always-indent 'complete)
 
-;; 啟動連字
+;; 启动连字
 (use-package ligature
   :ensure t
   :config

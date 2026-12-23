@@ -29,7 +29,7 @@
 (add-hook 'sly-mode-hook #'my/common-lisp-pair-behavior)
 (add-hook 'lisp-mode-hook #'my/common-lisp-pair-behavior)
 
-;; 讓補全出現在最底部的 Minibuffer
+;; 让补全出现在最底部的 Minibuffer
 (setq completion-in-region-function
       (lambda (&rest args)
         (apply (if vertico-mode
@@ -37,7 +37,7 @@
                  #'completion--in-region)
                args)))
 
-;; 移除 SLY 強行掛上去的補全攔截器
+;; 移除 SLY 强行挂上去的补全拦截器
 (with-eval-after-load 'sly
   (advice-remove 'completion-in-region-function #'sly--completion-in-region-function)
   (setq sly-symbol-completion-mode nil))
@@ -46,26 +46,55 @@
   (advice-add 'consult-completion-in-region :around
               (lambda (orig-fun start end collection &optional predicate)
                 (let* ((ann-fn (plist-get completion-extra-properties :annotation-function))
-                       (width (- (frame-width) 2))
-                       (completion-extra-properties
-                        (if ann-fn
-                            (plist-put (copy-sequence completion-extra-properties)
-                                       :annotation-function
-                                       (lambda (cand)
-                                         (when-let ((ann (funcall ann-fn cand)))
-                                           (let* ((ann-str (string-trim ann))
-                                                  (spaces (max 2 (- width (string-width cand) (string-width ann-str)))))
-                                             (concat (make-string spaces ?\s)
-                                                     (propertize ann-str 'face 'marginalia-documentation))))))
-                          completion-extra-properties)))
-                  (funcall orig-fun start end collection predicate)))))
+                       (kind-fn (plist-get completion-extra-properties :company-kind))
+                       ;; 判断是否使用 posframe，动态计算实际可用宽度
+                       (posframe-active (bound-and-true-p vertico-posframe-mode))
+                       (actual-width (if posframe-active
+                                         (- (round (* (frame-width) 0.85)) 7)
+                                       (- (frame-width) 6)))
+                       ;; 限制右侧说明文字（如 SLY 参数签名）最多佔视窗的 45%
+                       (max-ann-width (round (* actual-width 0.45)))
+                       (new-props (copy-sequence completion-extra-properties)))
+                  ;; 透过 :affixation-function 为左侧候选字加上 nerd-icons 图标
+                  (when (fboundp 'nerd-icons-codicon)
+                    (setq new-props
+                          (plist-put new-props :affixation-function
+                                     (lambda (cands)
+                                       (mapcar
+                                        (lambda (cand)
+                                          (let* ((kind (when kind-fn (funcall kind-fn cand)))
+                                                 (icon (pcase kind
+                                                         ((or 'function 'method) (nerd-icons-codicon "nf-cod-symbol_method" :face 'font-lock-function-name-face))
+                                                         ((or 'variable 'field)  (nerd-icons-codicon "nf-cod-symbol_variable" :face 'font-lock-variable-name-face))
+                                                         ((or 'class 'struct)    (nerd-icons-codicon "nf-cod-symbol_class" :face 'font-lock-type-face))
+                                                         ('module                (nerd-icons-codicon "nf-cod-symbol_namespace" :face 'font-lock-constant-face))
+                                                         ('keyword               (nerd-icons-codicon "nf-cod-symbol_keyword" :face 'font-lock-keyword-face))
+                                                         ('constant              (nerd-icons-codicon "nf-cod-symbol_constant" :face 'font-lock-constant-face))
+                                                         ('file                  (nerd-icons-icon-for-file cand))
+                                                         ('folder                (nerd-icons-icon-for-dir cand))
+                                                         (_                      (nerd-icons-codicon "nf-cod-symbol_misc" :face 'font-lock-comment-face))))
+                                                 ;; 组合右侧说明文字（若有）
+                                                 (ann-str (when ann-fn
+                                                            (when-let ((ann (funcall ann-fn cand)))
+                                                              (let* ((raw-ann (string-trim ann))
+                                                                     (trimmed (if (> (string-width raw-ann) max-ann-width)
+                                                                                  (concat (truncate-string-to-width raw-ann (max 10 (- max-ann-width 1))) "…")
+                                                                                raw-ann))
+                                                                     (spaces (max 2 (- actual-width (string-width cand) (string-width trimmed)))))
+                                                                (concat (make-string spaces ?\s)
+                                                                        (propertize trimmed 'face 'marginalia-documentation)))))))
+                                            ;; 回传格式：(候选字 前缀图标 后缀说明)
+                                            (list cand (concat icon " ") (or ann-str ""))))
+                                        cands)))))
+                  (let ((completion-extra-properties new-props))
+                    (funcall orig-fun start end collection predicate))))))
 
-;; 在 Minibuffer 補全時，按 C-M-& 在 Minibuffer 正上方顯示幫助文檔，並將光標移過去
+;; 在 Minibuffer 补全时，按 C-M-& 在 Minibuffer 正上方显示帮助文档，并将光标移过去
 (defvar my/minibuffer-doc-win nil
-  "記錄目前用來顯示 Minibuffer 說明文件的視窗")
+  "记录目前用来显示 Minibuffer 说明文件的视窗")
 
 (defun my/sly-capture-doc-buffer (symbol-name)
-  "透過 `sly-eval` 查詢 SYMBOL-NAME 的說明，寫入專屬緩衝區並回傳"
+  "透过 `sly-eval` 查询 SYMBOL-NAME 的说明，写入专属缓冲区并回传"
   (let ((src-win (minibuffer-selected-window)))
     (when (and (window-live-p src-win)
                (fboundp 'sly-connected-p)
@@ -76,7 +105,7 @@
              (desc (with-current-buffer (window-buffer src-win)
                      (sly-eval
                       `(slynk:describe-symbol ,symbol-name))))
-             (out-buf (get-buffer-create "*My-Minibuffer-Doc*")))
+             (out-buf (get-buffer-create "*Minibuffer-Doc*")))
         (when (and desc (not (string-empty-p (string-trim (format "%s" desc)))))
           (with-current-buffer out-buf
             (let ((inhibit-read-only t))
@@ -92,7 +121,7 @@
   (defvar my/minibuffer-doc-win nil)
 
   (defun my/minibuffer-show-doc-and-focus ()
-	"在 Minibuffer 正上方顯示當前選中符號的幫助文檔，並移動光標至該視窗"
+	"在 Minibuffer 正上方显示当前选中符号的帮助文档，并移动光标至该视窗"
 	(interactive)
 	(when (minibufferp)
       (let* ((cand (substring-no-properties (vertico--candidate)))
@@ -106,13 +135,13 @@
 								(sly-connected-p)))))
 			 (doc-buf-fn (plist-get completion-extra-properties :company-doc-buffer))
 			 (doc-buf (cond
-                       ;; SLY 模式且已連線：直接從 slynk 取得說明文字寫入專屬緩衝區
+                       ;; SLY 模式且已连线：直接从 slynk 取得说明文字写入专属缓冲区
                        (sly-p
 						(my/sly-capture-doc-buffer cand))
-                       ;; 其他後端提供的 doc-buffer
+                       ;; 其他后端提供的 doc-buffer
                        (doc-buf-fn
 						(funcall doc-buf-fn cand))
-                       ;; Emacs Lisp 符號
+                       ;; Emacs Lisp 符号
                        ((intern-soft cand)
 						(save-window-excursion
                           (describe-symbol (intern-soft cand))
@@ -130,12 +159,12 @@
               (when (window-live-p my/minibuffer-doc-win)
 				(select-window my/minibuffer-doc-win)
 				(goto-char (point-min))))
-          (message "符號 [%s] 沒有可用的幫助文檔" cand)))))
+          (message "符号 [%s] 没有可用的帮助文档" cand)))))
 
-  ;; 綁定快捷鍵 C-M-& 到 Vertico (Minibuffer) 內
+  ;; 绑定快捷键 C-M-& 到 Vertico (Minibuffer) 内
   (define-key vertico-map (kbd "C-M-&") #'my/minibuffer-show-doc-and-focus)
 
-  ;; 當 Minibuffer 結束（按 Enter 確認或 C-g 取消）時，自動關閉該文檔視窗恢復原本雙欄排版
+  ;; 当 Minibuffer 结束（按 Enter 确认或 C-g 取消）时，自动关闭该文档视窗恢復原本双栏排版
   (add-hook 'minibuffer-exit-hook
             (lambda ()
               (when (window-live-p my/minibuffer-doc-win)
@@ -179,7 +208,7 @@
           sly-mrepl-mode
           cider-repl-mode) . enable-paredit-mode)
   :config
-  ;; 定義一個輔助函式，只在特定的 REPL buffer 中把 RET 還給原本的模式
+  ;; 定义一个辅助函式，只在特定的 REPL buffer 中把 RET 还给原本的模式
   (defun my/paredit-disable-ret-in-repl ()
     (let ((oldmap (cdr (assoc 'paredit-mode minor-mode-map-alist)))
           (newmap (make-sparse-keymap)))
@@ -188,7 +217,7 @@
       (make-local-variable 'minor-mode-overriding-map-alist)
       (push `(paredit-mode . ,newmap) minor-mode-overriding-map-alist)))
 
-  ;; 套用到 SLY、CIDER 與 SLIME 的 REPL
+  ;; 套用到 SLY、CIDER 与 SLIME 的 REPL
   (add-hook 'sly-mrepl-mode-hook #'my/paredit-disable-ret-in-repl)
   (add-hook 'cider-repl-mode-hook #'my/paredit-disable-ret-in-repl)
   (add-hook 'slime-repl-mode-hook #'my/paredit-disable-ret-in-repl))
