@@ -235,9 +235,6 @@
 ;; sly
 (global-set-key (kbd "C-c M-s") 'sly)
 
-;; 切换 Corfu 弹窗
-(global-set-key (kbd "C-c c") 'my/toggle-completion-ui)
-
 ;; org-roam
 (global-set-key (kbd "C-c C-d") #'my/set-org-roam-directory)
 

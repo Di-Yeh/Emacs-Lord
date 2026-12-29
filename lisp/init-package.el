@@ -1,7 +1,5 @@
 ;;; init-package.el --- setttings for packages
 ;;; -*- lexical-binding: t -*-
-;;; Commentary:
-;;; Code:
 
 (use-package restart-emacs)
 (setq straight-vc-git-default-clone-depth 1)
@@ -140,7 +138,7 @@
   :ensure t
   :bind (("C-;" . iedit-mode))  ;; 将 C-; 绑定为 iedit-mode 开关
   :config
-  ;; 可选配置：如果你不希望 iedit 额外绑定第二个切换键可以设置为 nil
+  ;; 可选配置：如果不希望 iedit 额外绑定第二个切换键可以设置为 nil
   (setq iedit-toggle-key-default nil)
   ;; 为 iedit 模式添加一个退出按键（按 C-c C-c 退出 iedit 模式）
   (define-key iedit-mode-keymap (kbd "C-c C-c") 'iedit-done))
@@ -217,11 +215,11 @@
 
   (message "✅ Dirvish 加载完成"))
 
-;;; --- Completion 基础 ---
+;;; --- Completion ---
 (use-package corfu
   :straight t
   :init
-  (global-corfu-mode -1)
+  (global-corfu-mode 1)
   :custom
   (corfu-auto t)              ;; 自动弹出
   (corfu-auto-delay 0)
@@ -243,30 +241,18 @@
   (add-to-list 'completion-at-point-functions #'cape-file)
   (add-to-list 'completion-at-point-functions #'cape-keyword))
 
-(defun my/consult-in-region (&rest args)
-  (apply (if vertico-mode
-             #'consult-completion-in-region
-           #'completion--in-region)
-         args))
-
-;; 切换 Corfu 弹窗 <-> 底部 Minibuffer 补全 (C-c c)
-(defun my/toggle-completion-ui ()
-  "在 Corfu 游标悬浮补全与底部全宽 Minibuffer 补全之间切换。"
-  (interactive)
-  (if (bound-and-true-p global-corfu-mode)
-      (progn
-        (global-corfu-mode -1)
-        (setq completion-in-region-function #'my/consult-in-region)
-        (message "补全模式已切换为：【底部 Minibuffer 补全】(按 C-M-i 触发)"))
-    (progn
-      (global-corfu-mode 1)
-      (message "补全模式已切换为：【Corfu 游标自动弹窗】"))))
+(use-package nerd-icons-corfu
+  :straight t
+  :after corfu
+  :demand t
+  :config
+  (add-to-list 'corfu-margin-formatters #'nerd-icons-corfu-formatter))
 
 ;; Org-mode 标题与列表美化
 ;; 基础 Org 设置
 (setq org-startup-indented t              ;; 自动缩进
       org-hide-leading-stars t            ;; 隐藏原生星号前缀
-      org-ellipsis " ▼"                   ;; 折迭提示符
+      org-ellipsis " ▼"                  ;; 折迭提示符
       org-pretty-entities t               ;; 显示符号替换（√ → ✓ 等）
       org-hide-emphasis-markers t         ;; 隐藏 *强调* 的星号
       org-image-actual-width '(300))      ;; 图像宽度
@@ -401,8 +387,7 @@
                           '("==" "===" "!=" "!==" "=~" "!~" "->" "=>" "->>" "=>>"
                             "<-" "<=" "<==" "<<-" "<<=" ">=" ">>=" ">>>=" "<>"
                             "&&" "||" "++" "--" "**" "***" "::" ":::" ":="
-                            "//" "///" "/*" "*/" "<!--" "-->" "<~" "~>" "<~>"
-                            "www" "ff" "fi" "fl" "ffi" "ffl" "ll" "tt" "st" "ct")))
+                            "//" "///" "/*" "*/" "<!--" "-->" "<~" "~>" "<~>")))
 (global-ligature-mode t)
 
 (use-package undo-tree

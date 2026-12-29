@@ -18,7 +18,7 @@
   (setq dashboard-banner-logo-title "Chase your dreams, You Only Live Once!")
   (setq dashboard-center-content t)
   (setq dashboard-set-init-info t)
-  (setq dashboard-page-separator "\n\n\f\n\n")
+  (setq dashboard-page-separator "\n\n\n\n")
 
   (setq dashboard-show-shortcuts nil)
   (setq dashboard-item-shortcuts '((recents  . "r")

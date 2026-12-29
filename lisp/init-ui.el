@@ -108,6 +108,12 @@
   (nerd-icons-faicon "nf-fa-clock_o" :height 1.0 :v-adjust 0 :face '(:foreground "#ff8533")))
 (defconst my/ml-icon-git
   (nerd-icons-faicon "nf-fa-git" :height 1.0 :v-adjust 0 :face '(:foreground "#f1502f")))
+(defconst my/ml-icon-char
+  (nerd-icons-faicon "nf-fa-font" :height 0.95 :v-adjust 0 :face '(:foreground "#ffcc00")))
+(defconst my/ml-icon-word
+  (nerd-icons-faicon "nf-fa-file_text_o" :height 0.95 :v-adjust 0 :face '(:foreground "#66ff66")))
+(defconst my/ml-icon-line
+  (nerd-icons-faicon "nf-fa-list_ol" :height 0.95 :v-adjust 0 :face '(:foreground "#66ccff")))
 
 ;; 档名与图示（只在切换/开启档案时计算一次）
 (defun my/ml-update-buffer-id ()
@@ -127,9 +133,9 @@
   (setq my/ml-cached-file-stats
         (if (buffer-file-name)
             (format "%s %d %s %d %s %d"
-                    (propertize "𝐂" 'face '(:foreground "#ffcc00")) (buffer-size)
-                    (propertize "𝐖" 'face '(:foreground "#66ff66")) (count-words (point-min) (point-max))
-                    (propertize "𝐋" 'face '(:foreground "#66ccff")) (count-lines (point-min) (point-max)))
+					my/ml-icon-char (buffer-size)
+					my/ml-icon-word (count-words (point-min) (point-max))
+					my/ml-icon-line (count-lines (point-min) (point-max)))
           "")))
 
 ;; Diff-hl 统计（只在 diff-hl 更新时重算）
