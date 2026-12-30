@@ -325,15 +325,15 @@
 (defun my/apply-rainbow-delimiters-faces (&rest _)
   "在载入或切换主题后套用自订的 rainbow-delimiters 配色"
   (custom-set-faces
-   '(rainbow-delimiters-depth-1-face ((t (:foreground "#61afef")))) ; 亮天蓝
-   '(rainbow-delimiters-depth-2-face ((t (:foreground "#e5c07b")))) ; 亮金黄
-   '(rainbow-delimiters-depth-3-face ((t (:foreground "#c678dd")))) ; 亮紫罗兰
-   '(rainbow-delimiters-depth-4-face ((t (:foreground "#56b6c2")))) ; 亮青色
-   '(rainbow-delimiters-depth-5-face ((t (:foreground "#98c379")))) ; 亮翠绿
-   '(rainbow-delimiters-depth-6-face ((t (:foreground "#ff9e64")))) ; 亮橘色
-   '(rainbow-delimiters-depth-7-face ((t (:foreground "#ff757f")))) ; 亮珊瑚红
-   '(rainbow-delimiters-depth-8-face ((t (:foreground "#7dcfff")))) ; 冰河蓝
-   '(rainbow-delimiters-depth-9-face ((t (:foreground "#bb9af7")))) ; 薰衣草亮紫
+   '(rainbow-delimiters-depth-1-face ((t (:foreground "#76ff03" :weight bold)))) ; 荧光莱姆绿
+   '(rainbow-delimiters-depth-2-face ((t (:foreground "#e5c07b" :weight bold)))) ; 亮金黄
+   '(rainbow-delimiters-depth-3-face ((t (:foreground "#c678dd" :weight bold)))) ; 亮紫罗兰
+   '(rainbow-delimiters-depth-4-face ((t (:foreground "#56b6c2" :weight bold)))) ; 亮青色
+   '(rainbow-delimiters-depth-5-face ((t (:foreground "#98c379" :weight bold)))) ; 亮翠绿
+   '(rainbow-delimiters-depth-6-face ((t (:foreground "#ff9e64" :weight bold)))) ; 亮橘色
+   '(rainbow-delimiters-depth-7-face ((t (:foreground "#ff757f" :weight bold)))) ; 亮珊瑚红
+   '(rainbow-delimiters-depth-8-face ((t (:foreground "#7dcfff" :weight bold)))) ; 冰河蓝
+   '(rainbow-delimiters-depth-9-face ((t (:foreground "#bb9af7" :weight bold)))) ; 薰衣草亮紫
    ;; 未配对 / 错误括号
    '(rainbow-delimiters-unmatched-face ((t (:foreground "#ff0055" :weight bold))))
    '(rainbow-delimiters-mismatched-face ((t (:foreground "#ff0055" :weight bold))))))

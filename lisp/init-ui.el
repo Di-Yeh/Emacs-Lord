@@ -13,36 +13,39 @@
    ("C-<f5>" . modus-themes-select)
    ("C-M-<f5>" . modus-themes-load-random)))
 
-;; 安裝 gcmh
-;; 確保在所有套件都載入完成後，由 gcmh 最後接管垃圾回收
+;; 全域启用 Emacs 内建的 prettify-symbols-mode 和 global-hl-line-mode
+(global-prettify-symbols-mode 1)
+(global-hl-line-mode 1)
+
+(require 'green-phosphor-theme)
+
+;; 安装 gcmh
+;; 确保在所有套件都载入完成后，由 gcmh 最后接管垃圾回收
 (use-package gcmh
   :ensure t
   :hook (emacs-startup . gcmh-mode)
   :init
   (setq gcmh-idle-delay 'auto
-        gcmh-low-cons-threshold (* 16 1024 1024)    ; 閒置待機時的閾值設為 16MB
-        gcmh-high-cons-threshold (* 256 1024 1024))) ; 操作期間的保護上限設為 256MB
-
-;; 全域启用 Emacs 内建的 prettify-symbols-mode
-(global-prettify-symbols-mode 1)
+        gcmh-low-cons-threshold (* 16 1024 1024)    ; 闲置待机时的阈值设为 16MB
+        gcmh-high-cons-threshold (* 256 1024 1024))) ; 操作期间的保护上限设为 256MB
 
 ;; 游标移到符号上时，自动还原显示原始文字（方便编辑，强烈建议开启）
 (setq prettify-symbols-unprettify-at-point 'right-edge)
 
-;; 所有程式語言通用的符號
+;; 所有程式语言通用的符号
 (defun my/setup-common-prettify-symbols ()
   (dolist (pair '(("lambda" . ?λ)
                   ("sqrt"   . ?√)   ; 平方根
-                  ("pi"     . ?π)   ; 圓周率
+                  ("pi"     . ?π)   ; 圆周率
                   ("alpha"  . ?α)
                   ("beta"   . ?β)))
     (push pair prettify-symbols-alist)))
 
 (add-hook 'prog-mode-hook #'my/setup-common-prettify-symbols)
 
-;; 專屬於 Common Lisp 的符號
+;; 专属于 Common Lisp 的符号
 (defun my/setup-lisp-prettify-symbols ()
-  ;; 如果在 sly-mrepl-mode 也要吃到上面的通用符號，可一併呼叫
+  ;; 如果在 sly-mrepl-mode 也要吃到上面的通用符号，可一併呼叫
   (my/setup-common-prettify-symbols)
   (dolist (pair '(("defun"			. ?ƒ)
                   ("defmacro"		. ?Ɱ)
@@ -252,6 +255,6 @@
 ;; 全局快捷键：使用 C-t 快速切换主题
 (global-set-key (kbd "C-t") 'my/switch-theme)
 
-(load-theme 'ef-dark t)
+(load-theme 'green-phosphor t)
 
 (provide 'init-ui)
