@@ -59,25 +59,34 @@
 (use-package paredit
   :ensure t
   :hook ((lisp-mode
+		  slime-repl-mode
+          sly-mrepl-mode
           emacs-lisp-mode
           clojure-mode
           clojurescript-mode
-          slime-repl-mode
-          sly-mrepl-mode
           cider-repl-mode) . enable-paredit-mode)
   :config
-  ;; 定义一个辅助函式，只在特定的 REPL buffer 中把 RET 还给原本的模式
-  (defun my/paredit-disable-ret-in-repl ()
-    (let ((oldmap (cdr (assoc 'paredit-mode minor-mode-map-alist)))
-          (newmap (make-sparse-keymap)))
+  ;; 辅助函式: 在 REPL 中保留 paredit 的 RET 换行，并把原本的送出指令移到 M-RET
+  (defun my/paredit-move-repl-submit-to-m-ret ()
+    (let* ((oldmap (cdr (assoc 'paredit-mode minor-mode-map-alist)))
+           (newmap (make-sparse-keymap))
+           ;; 取得当前 REPL major-mode 原本绑定在 RET 的送出函式
+           (orig-ret-cmd (or (local-key-binding (kbd "RET"))
+                             (local-key-binding (kbd "<return>")))))
       (set-keymap-parent newmap oldmap)
-      (define-key newmap (kbd "RET") nil)
-      (make-local-variable 'minor-mode-overriding-map-alist)
-      (push `(paredit-mode . ,newmap) minor-mode-overriding-map-alist)))
+      (when orig-ret-cmd
+        ;; GUI 环境下的 M-RET
+        (define-key newmap (kbd "M-RET") orig-ret-cmd)
+        (define-key newmap (kbd "<M-return>") orig-ret-cmd)
+        ;; 终端机（Terminal）环境下的 M-RET 通常会被解译为 ESC + RET
+        (define-key newmap (kbd "ESC RET") orig-ret-cmd))
+      (setq-local minor-mode-overriding-map-alist
+                  (cons `(paredit-mode . ,newmap)
+                        (assq-delete-all 'paredit-mode minor-mode-overriding-map-alist)))))
 
   ;; 套用到 SLY、CIDER 与 SLIME 的 REPL
-  (add-hook 'sly-mrepl-mode-hook #'my/paredit-disable-ret-in-repl)
-  (add-hook 'cider-repl-mode-hook #'my/paredit-disable-ret-in-repl)
-  (add-hook 'slime-repl-mode-hook #'my/paredit-disable-ret-in-repl))
+  (add-hook 'sly-mrepl-mode-hook #'my/paredit-move-repl-submit-to-m-ret)
+  (add-hook 'cider-repl-mode-hook #'my/paredit-move-repl-submit-to-m-ret)
+  (add-hook 'slime-repl-mode-hook #'my/paredit-move-repl-submit-to-m-ret))
 
 (provide 'init-lisp)
